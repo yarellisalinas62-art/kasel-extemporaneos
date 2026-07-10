@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Solicitud de extemporáneos — Kasel Home & Living</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff;color:#111;font-size:16px}
+
+/* ─── SPLASH ─── */
+#splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;background:#fff}
+.splash-logo{width:92px;height:92px;background:#111;border-radius:22px;display:flex;align-items:center;justify-content:center;margin-bottom:22px;flex-shrink:0}
+.splash-logo svg{width:54px;height:54px}
+.splash-title{font-size:26px;font-weight:700;color:#111;margin-bottom:6px;text-align:center}
+.splash-sub{font-size:15px;color:#666;margin-bottom:44px;text-align:center}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:460px}
+.profile-card{background:#111;border-radius:18px;padding:30px 22px;cursor:pointer;transition:background 0.15s,transform 0.1s;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.profile-card:hover{background:#1c1c1c;transform:translateY(-2px)}
+.profile-card:active{transform:translateY(0)}
+.profile-icon{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff}
+.profile-name{font-size:16px;font-weight:600;color:#fff}
+.profile-desc{font-size:12px;color:rgba(255,255,255,0.55);line-height:1.6}
+
+/* ─── LOGIN OVERLAY ─── */
+#login-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1000;align-items:center;justify-content:center;padding:20px}
+#login-overlay.open{display:flex}
+.login-box{background:#fff;border-radius:20px;padding:36px 32px;width:100%;max-width:400px;position:relative}
+.login-logo{width:52px;height:52px;background:#111;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.login-logo svg{width:28px;height:28px}
+.login-title{font-size:19px;font-weight:700;text-align:center;margin-bottom:4px}
+.login-sub{font-size:13px;color:#777;text-align:center;margin-bottom:26px}
+.login-fld{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.login-fld label{font-size:13px;font-weight:600;color:#444}
+.login-fld select,.login-fld input{padding:12px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:15px;font-family:inherit;color:#111;transition:border-color 0.15s;background:#fff}
+.login-fld select:focus,.login-fld input:focus{outline:none;border-color:#111}
+.pin-row{display:flex;gap:10px;justify-content:center;margin:16px 0}
+.pin-digit{width:54px;height:62px;border:2px solid #e0e0e0;border-radius:12px;font-size:24px;font-weight:700;text-align:center;font-family:inherit;color:#111;transition:border-color 0.15s;background:#fff}
+.pin-digit:focus{outline:none;border-color:#111;background:#f9f9f9}
+.login-err{font-size:13px;color:#dc2626;text-align:center;margin-bottom:10px;min-height:18px;font-weight:500}
+.login-btn{width:100%;padding:13px;background:#111;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:background 0.15s;font-family:inherit}
+.login-btn:hover{background:#222}
+.login-btn:disabled{background:#999;cursor:not-allowed}
+.login-close{position:absolute;top:14px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;color:#aaa;line-height:1;padding:4px}
+.login-close:hover{color:#111}
+
+/* ─── SHELL ─── */
+#shell{display:none;flex-direction:column;min-height:100vh}
+.topbar{background:#111;padding:0 24px;height:62px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.tb-left{display:flex;align-items:center;gap:14px}
+.tb-logo{width:38px;height:38px;background:rgba(255,255,255,0.1);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tb-logo svg{width:22px;height:22px}
+.tb-title{font-size:15px;font-weight:700;color:#fff}
+.tb-role{font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px}
+.tb-right{display:flex;align-items:center;gap:10px}
+.notif-btn{position:relative;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,0.08);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;transition:background 0.15s}
+.notif-btn:hover{background:rgba(255,255,255,0.16)}
+.notif-dot{position:absolute;top:8px;right:8px;width:9px;height:9px;background:#ef4444;border-radius:50%;border:2px solid #111;display:none}
+.profile-chip{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:24px;background:rgba(255,255,255,0.08);cursor:pointer;transition:background 0.15s;border:none}
+.profile-chip:hover{background:rgba(255,255,255,0.15)}
+.pc-av{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.pc-name{font-size:12px;color:#fff;font-weight:500;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* NOTIF PANEL */
+.notif-panel{background:#fff;border-bottom:1px solid #e5e5e5;display:none;overflow:hidden}
+.notif-panel.open{display:block}
+.np-head{background:#111;padding:14px 22px;display:flex;align-items:center;justify-content:space-between}
+.np-head-title{font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
+.np-close{background:transparent;border:none;color:rgba(255,255,255,0.6);font-size:18px;cursor:pointer;line-height:1;padding:2px}
+.np-close:hover{color:#fff}
+.np-filters{display:flex;gap:6px;padding:12px 18px;border-bottom:1px solid #f0f0f0;overflow-x:auto;scrollbar-width:none}
+.np-filters::-webkit-scrollbar{display:none}
+.npf{padding:5px 14px;border:1.5px solid #ddd;border-radius:20px;font-size:12px;cursor:pointer;background:#fff;color:#666;white-space:nowrap;font-family:inherit;transition:all 0.12s}
+.npf:hover{border-color:#111;color:#111}
+.npf.active{background:#111;border-color:#111;color:#fff;font-weight:600}
+.np-list{max-height:320px;overflow-y:auto}
+.np-item{display:flex;align-items:flex-start;gap:12px;padding:13px 18px;border-bottom:1px solid #f5f5f5;transition:background 0.12s}
+.np-item:hover{background:#fafafa}
+.np-ico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.nic-p{background:#fef3c7;color:#b45309}
+.nic-a{background:#d1fae5;color:#065f46}
+.nic-r{background:#fee2e2;color:#991b1b}
+.nic-c{background:#dbeafe;color:#1e40af}
+.np-body{flex:1;min-width:0}
+.np-ititle{font-size:13px;font-weight:600;color:#111;margin-bottom:3px}
+.np-imeta{font-size:11px;color:#999;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.np-badge{padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600}
+.nbp{background:#fef3c7;color:#92400e}
+.nba{background:#d1fae5;color:#065f46}
+.nbr{background:#fee2e2;color:#991b1b}
+.nbc{background:#dbeafe;color:#1e40af}
+
+/* SUBNAV */
+.subnav{background:#111;display:flex;padding:0 24px;border-bottom:1px solid #222;overflow-x:auto;scrollbar-width:none}
+.subnav::-webkit-scrollbar{display:none}
+.sntab{padding:14px 18px;font-size:13px;cursor:pointer;border:none;background:transparent;color:rgba(255,255,255,0.5);border-bottom:2px solid transparent;transition:all 0.15s;font-family:inherit;white-space:nowrap;display:flex;align-items:center;gap:6px;flex-shrink:0}
+.sntab:hover{color:rgba(255,255,255,0.85)}
+.sntab.active{color:#fff;border-bottom-color:#fff;font-weight:600}
+
+/* TOAST */
+.toast-bar{background:#111;padding:0 24px;display:none}
+.toast-bar.visible{display:block}
+.toast{background:#222;color:#fff;border-radius:8px;padding:11px 16px;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:1px;opacity:0;transition:opacity 0.3s}
+.toast.show{opacity:1}
+
+/* CONTENT */
+.content{flex:1;padding:28px 24px;background:#fff;overflow-y:auto}
+.form-page{max-width:720px;margin:0 auto}
+.max-wrap{max-width:700px;margin:0 auto}
+
+/* FORM SECTIONS */
+.fs{background:#111;border-radius:16px;padding:24px;margin-bottom:18px}
+.fs-head{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.fs-num{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.fs-title{font-size:15px;font-weight:700;color:#fff}
+.form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld label{font-size:13px;color:rgba(255,255,255,0.7);font-weight:500}
+.fld input,.fld select,.fld textarea{padding:12px 14px;border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;background:rgba(255,255,255,0.07);color:#fff;font-size:14px;font-family:inherit;width:100%;transition:border-color 0.15s}
+.fld input::placeholder,.fld textarea::placeholder{color:rgba(255,255,255,0.28)}
+.fld select option{background:#1a1a1a;color:#fff}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:rgba(255,255,255,0.5);background:rgba(255,255,255,0.1)}
+.fld textarea{min-height:96px;resize:vertical;line-height:1.6}
+.req{color:rgba(255,255,255,0.35);font-size:11px;margin-left:3px}
+.asesor-badge{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.15);border-radius:10px}
+.asesor-badge-av{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.asesor-badge-name{font-size:14px;font-weight:600;color:#fff}
+.asesor-badge-lbl{font-size:11px;color:rgba(255,255,255,0.45)}
+
+/* MERCH CARDS */
+.merch-card{background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.12);border-radius:12px;padding:18px;margin-bottom:12px}
+.merch-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.merch-card-num{display:flex;align-items:center;gap:10px}
+.rnum{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.merch-card-lbl{font-size:13px;font-weight:600;color:rgba(255,255,255,0.6)}
+.btn-del-r{padding:6px 12px;border:1.5px solid rgba(239,68,68,0.3);background:transparent;color:rgba(239,68,68,0.7);cursor:pointer;border-radius:8px;font-size:12px;transition:all 0.15s;font-family:inherit;display:flex;align-items:center;gap:5px}
+.btn-del-r:hover{background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.5);color:#fca5a5}
+.merch-row-top{display:grid;grid-template-columns:1fr 1fr 80px;gap:12px;margin-bottom:14px}
+.merch-row-bot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.mc-fld{display:flex;flex-direction:column;gap:6px}
+.mc-lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.38);font-weight:700}
+.mc-fld input,.mc-fld select{padding:10px 12px;border:1.5px solid rgba(255,255,255,0.15);border-radius:8px;background:rgba(255,255,255,0.07);color:#fff;font-size:13px;font-family:inherit;width:100%}
+.mc-fld input::placeholder{color:rgba(255,255,255,0.28)}
+.mc-fld select option{background:#1a1a1a;color:#fff}
+.mc-fld input:focus,.mc-fld select:focus{outline:none;border-color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.1)}
+.btn-add-row{display:flex;align-items:center;gap:8px;padding:12px 16px;border:1.5px dashed rgba(255,255,255,0.22);border-radius:10px;background:transparent;color:rgba(255,255,255,0.5);font-size:13px;cursor:pointer;transition:all 0.15s;font-family:inherit;margin-top:4px;width:100%;justify-content:center}
+.btn-add-row:hover{border-color:rgba(255,255,255,0.5);color:#fff;background:rgba(255,255,255,0.06)}
+.max-note{font-size:12px;color:rgba(255,255,255,0.38);margin-top:8px;display:none;align-items:center;gap:5px;justify-content:center}
+
+/* RESTRICCION */
+.restr-label{font-size:13px;color:rgba(255,255,255,0.7);font-weight:500;margin-bottom:10px}
+.restr-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tgl-grp{display:flex;gap:6px}
+.tgl{padding:10px 24px;border:1.5px solid rgba(255,255,255,0.2);border-radius:10px;font-size:13px;cursor:pointer;background:transparent;color:rgba(255,255,255,0.55);transition:all 0.15s;font-family:inherit;font-weight:500}
+.tgl:hover{border-color:rgba(255,255,255,0.45);color:#fff}
+.tgl.si{background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.45);color:#fca5a5}
+.tgl.no{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.35);color:#fff}
+.cual-wrap{flex:1;min-width:200px}
+.cual-wrap input{padding:11px 14px;border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;background:rgba(255,255,255,0.07);color:#fff;font-size:14px;font-family:inherit;width:100%}
+.cual-wrap input::placeholder{color:rgba(255,255,255,0.28)}
+.cual-wrap input:focus{outline:none;border-color:rgba(255,255,255,0.45)}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed rgba(255,255,255,0.2);border-radius:14px;padding:34px 20px;text-align:center;cursor:pointer;background:rgba(255,255,255,0.04);transition:all 0.15s}
+.upload-zone:hover{border-color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.08)}
+.upload-zone .uz-icon{font-size:36px;color:rgba(255,255,255,0.3);display:block;margin-bottom:10px}
+.upload-zone .uz-title{font-size:14px;color:rgba(255,255,255,0.6);margin-bottom:5px}
+.upload-zone .uz-sub{font-size:12px;color:rgba(255,255,255,0.32)}
+#file-inp{display:none}
+.file-ok{display:flex;align-items:center;gap:10px;padding:11px 14px;background:rgba(16,185,129,0.15);border:1.5px solid rgba(16,185,129,0.3);border-radius:10px;font-size:13px;color:#6ee7b7;margin-top:12px}
+.btn-submit{width:100%;padding:15px;background:#fff;color:#111;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.15s;font-family:inherit;margin-top:20px}
+.btn-submit:hover{background:#f0f0f0}
+.btn-submit:disabled{background:#ccc;cursor:not-allowed}
+
+/* FILTERS */
+.filter-row{display:flex;gap:7px;margin-bottom:20px;flex-wrap:wrap}
+.fp{padding:7px 16px;border:1.5px solid #ddd;border-radius:20px;font-size:13px;cursor:pointer;background:#fff;color:#666;transition:all 0.15s;font-family:inherit}
+.fp:hover{border-color:#111;color:#111}
+.fp.active{background:#111;border-color:#111;color:#fff;font-weight:600}
+
+/* AUTH CARDS */
+.auth-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:16px;overflow:hidden;margin-bottom:18px}
+.ac-header{background:#111;padding:16px 22px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ac-ids{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ac-rid{font-size:11px;color:rgba(255,255,255,0.4);font-weight:500;font-family:monospace}
+.ac-ped{font-size:14px;color:#fff;font-weight:700;font-family:monospace}
+.ac-suc{font-size:13px;color:rgba(255,255,255,0.6)}
+.restr-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;background:#451a03;color:#fde68a}
+.stat-p{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;background:#78350f;color:#fde68a}
+.stat-a{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;background:#064e3b;color:#6ee7b7}
+.stat-r{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;background:#7f1d1d;color:#fca5a5}
+.stat-c{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:600;background:#1e3a5f;color:#93c5fd}
+.ac-body{padding:22px}
+.ac-meta{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid #ebebeb;border-radius:12px;overflow:hidden;margin-bottom:18px}
+.ac-mf{padding:12px 16px;border-right:1.5px solid #ebebeb}
+.ac-mf:last-child{border-right:none}
+.ac-mfl{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:#999;font-weight:600;margin-bottom:4px}
+.ac-mfv{font-size:14px;color:#111;font-weight:600}
+.merch-sec-lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:#aaa;font-weight:600;margin-bottom:10px}
+.merch-disp{background:#111;border-radius:10px;padding:14px 16px;margin-bottom:7px}
+.md-top{display:grid;grid-template-columns:1fr 1fr 60px;gap:10px;margin-bottom:10px}
+.md-bot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.md-fld{display:flex;flex-direction:column;gap:3px}
+.md-lbl{font-size:9px;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.35);font-weight:600}
+.md-val{font-size:13px;color:#fff;font-weight:500}
+.tag{padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
+.tc{background:#1e3a5f;color:#93c5fd}
+.tr2{background:#451a03;color:#fde68a}
+.tx{background:#450a0a;color:#fca5a5}
+.tcm{background:#2e1065;color:#c4b5fd}
+.tre{background:#052e16;color:#6ee7b7}
+.tst{background:#0c1a4e;color:#93c5fd}
+.tmot{background:#1a1a1a;color:rgba(255,255,255,0.55);border:1px solid rgba(255,255,255,0.1)}
+.tser{background:#431407;color:#fdba74}
+.tlog{background:#082f49;color:#7dd3fc}
+.ac-obs{background:#f8f8f8;border-left:3px solid #111;border-radius:0 10px 10px 0;padding:12px 16px;font-size:14px;color:#333;margin:14px 0;line-height:1.6}
+.ac-obs.auth-note{background:#f0fdf4;border-left-color:#059669;color:#065f46}
+.decision-area{background:#111;border-radius:12px;padding:20px;margin-top:14px}
+.dec-lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.4);font-weight:700;margin-bottom:10px}
+.dec-ta{width:100%;padding:13px 14px;border:1.5px solid rgba(255,255,255,0.15);border-radius:10px;background:rgba(255,255,255,0.07);color:#fff;font-size:14px;font-family:inherit;resize:none;height:80px;line-height:1.6;margin-bottom:12px}
+.dec-ta::placeholder{color:rgba(255,255,255,0.28)}
+.dec-ta:focus{outline:none;border-color:rgba(255,255,255,0.42)}
+.dec-btns{display:flex;gap:10px;justify-content:flex-end}
+.btn-aut{padding:11px 22px;background:#fff;color:#111;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;font-family:inherit;transition:all 0.15s}
+.btn-aut:hover{background:#e5e5e5}
+.btn-rej{padding:11px 22px;background:transparent;border:1.5px solid rgba(239,68,68,0.4);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;color:#fca5a5;display:flex;align-items:center;gap:7px;font-family:inherit;transition:all 0.15s}
+.btn-rej:hover{background:rgba(239,68,68,0.15)}
+.confirm-btn{width:100%;padding:14px;background:#111;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:all 0.15s;font-family:inherit;margin-top:14px}
+.confirm-btn:hover{background:#222}
+.confirmed-strip{display:flex;align-items:center;gap:10px;padding:13px 16px;background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;font-size:14px;color:#065f46;font-weight:600;margin-top:14px}
+.waiting-strip{display:flex;align-items:center;gap:10px;padding:13px 16px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;font-size:13px;color:#92400e;margin-top:10px}
+
+/* STATS */
+.stats-section{margin-bottom:28px}
+.stats-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:#888;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.stats-section-title::after{content:'';flex:1;height:1px;background:#e8e8e8}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:#111;border-radius:14px;padding:20px 16px;text-align:center}
+.kpi-val{font-size:34px;font-weight:700;color:#fff;line-height:1;margin-bottom:6px}
+.kpi-lbl{font-size:10px;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.6px;font-weight:600}
+.kpi.green .kpi-val{color:#6ee7b7}
+.kpi.red .kpi-val{color:#fca5a5}
+.kpi.yellow .kpi-val{color:#fde68a}
+.kpi.blue .kpi-val{color:#93c5fd}
+.bar-chart{background:#fff;border:1.5px solid #ebebeb;border-radius:14px;overflow:hidden;margin-bottom:16px}
+.bar-chart-head{background:#111;padding:14px 18px;font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
+.bar-chart-body{padding:18px 20px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 46px;gap:12px;align-items:center;margin-bottom:12px}
+.bar-row:last-child{margin-bottom:0}
+.bar-name{font-size:12px;color:#333;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{background:#f0f0f0;border-radius:20px;height:10px;overflow:hidden}
+.bar-fill{height:10px;border-radius:20px;transition:width 0.6s ease;min-width:4px}
+.bar-count{font-size:13px;font-weight:700;color:#111;text-align:right}
+.asesor-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.asesor-card{background:#fff;border:1.5px solid #ebebeb;border-radius:14px;overflow:hidden}
+.asesor-head{background:#111;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.asesor-name{font-size:13px;font-weight:700;color:#fff}
+.asesor-total{font-size:11px;color:rgba(255,255,255,0.45)}
+.asesor-body{padding:14px 16px}
+
+/* FILE LINK */
+.file-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#f8f8f8;border:1.5px solid #e0e0e0;border-radius:8px;font-size:12px;color:#333;text-decoration:none;margin-top:10px}
+.file-link:hover{background:#f0f0f0}
+
+/* LOADING */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,0.85);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.loading-overlay.show{display:flex}
+.spinner{width:40px;height:40px;border:3px solid #eee;border-top-color:#111;border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:14px;color:#555;font-weight:500}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px 20px;color:#ccc}
+.empty i{font-size:40px;margin-bottom:12px;display:block}
+.empty p{font-size:15px}
+
+/* AUTH CORNER */
+.auth-corner{position:fixed;bottom:24px;right:24px;z-index:200}
+.auth-corner-btn{background:#111;color:#fff;border:none;border-radius:14px;padding:12px 18px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:inherit;transition:all 0.15s;box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+.auth-corner-btn:hover{background:#1c1c1c;transform:translateY(-1px)}
+
+@media(max-width:600px){
+  .profile-grid{grid-template-columns:1fr}
+  .form-grid2{grid-template-columns:1fr}
+  .merch-row-top{grid-template-columns:1fr 80px}
+  .merch-row-bot{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .ac-meta{grid-template-columns:1fr 1fr}
+  .ac-mf:last-child{display:none}
+  .asesor-stat-grid{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:100px 1fr 36px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Cargando...</div>
+</div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">
+    <svg viewBox="0 0 54 54" fill="none">
+      <circle cx="27" cy="27" r="24" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+      <polyline points="12,28 24,40 42,16" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="splash-title">Solicitud de extemporáneos</div>
+  <div class="splash-sub">Kasel Home &amp; Living</div>
+  <div class="profile-grid">
+    <div class="profile-card" onclick="openAsesorLogin()">
+      <div class="profile-icon"><i class="ti ti-user"></i></div>
+      <div class="profile-name">Atención a clientes</div>
+      <div class="profile-desc">Ingresa con tu nombre y PIN para registrar solicitudes</div>
+    </div>
+    <div class="profile-card" onclick="openAuthLogin()">
+      <div class="profile-icon"><i class="ti ti-shield-check"></i></div>
+      <div class="profile-name">Autorizador</div>
+      <div class="profile-desc">Acceso exclusivo con ID y contraseña</div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN ASESOR -->
+<div id="login-asesor" class="login-box" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1000;align-items:center;justify-content:center;padding:20px;flex-direction:column">
+  <div style="background:#fff;border-radius:20px;padding:36px 32px;width:100%;max-width:400px;position:relative">
+    <button class="login-close" onclick="closeAllLogins()"><i class="ti ti-x"></i></button>
+    <div class="login-logo"><svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="rgba(255,255,255,0.25)" stroke-width="1.2"/><polyline points="6,14.5 12,20 22,8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="login-title">Acceso — Atención a clientes</div>
+    <div class="login-sub">Selecciona tu nombre e ingresa tu PIN</div>
+    <div class="login-fld">
+      <label>Tu nombre</label>
+      <select id="sel-asesor"><option value="">Selecciona tu nombre...</option></select>
+    </div>
+    <div class="login-fld">
+      <label>PIN de 4 dígitos</label>
+      <div class="pin-row">
+        <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" id="p1" oninput="pinMove(this,'p2')" onkeydown="pinBack(event,this,null)"/>
+        <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" id="p2" oninput="pinMove(this,'p3')" onkeydown="pinBack(event,this,'p1')"/>
+        <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" id="p3" oninput="pinMove(this,'p4')" onkeydown="pinBack(event,this,'p2')"/>
+        <input class="pin-digit" type="password" maxlength="1" inputmode="numeric" id="p4" oninput="pinMove(this,null)" onkeydown="pinBack(event,this,'p3')" onkeyup="if(this.value)tryAsesorLogin()"/>
+      </div>
+    </div>
+    <div class="login-err" id="asesor-err"></div>
+    <button class="login-btn" onclick="tryAsesorLogin()">Ingresar</button>
+  </div>
+</div>
+
+<!-- LOGIN AUTORIZADOR -->
+<div id="login-auth" class="login-box" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1000;align-items:center;justify-content:center;padding:20px;flex-direction:column">
+  <div style="background:#fff;border-radius:20px;padding:36px 32px;width:100%;max-width:400px;position:relative">
+    <button class="login-close" onclick="closeAllLogins()"><i class="ti ti-x"></i></button>
+    <div class="login-logo"><svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="rgba(255,255,255,0.25)" stroke-width="1.2"/><polyline points="6,14.5 12,20 22,8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="login-title">Acceso autorizador</div>
+    <div class="login-sub">Credenciales de administrador</div>
+    <div class="login-fld"><label>ID de usuario</label><input type="text" id="auth-id" placeholder="Tu ID" autocomplete="username"/></div>
+    <div class="login-fld"><label>Contraseña</label><input type="password" id="auth-pw" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')tryAuthLogin()"/></div>
+    <div class="login-err" id="auth-err"></div>
+    <button class="login-btn" onclick="tryAuthLogin()">Ingresar</button>
+  </div>
+</div>
+
+<!-- SHELL -->
+<div id="shell">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo"><svg viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9.5" stroke="rgba(255,255,255,0.3)" stroke-width="1"/><polyline points="5,11.5 10,16.5 17,6.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="tb-title">Solicitud de extemporáneos</div><div class="tb-role" id="tb-role">—</div></div>
+    </div>
+    <div class="tb-right">
+      <button class="notif-btn" onclick="toggleNotif()" aria-label="Notificaciones"><i class="ti ti-bell"></i><span class="notif-dot" id="ndot"></span></button>
+      <button class="profile-chip" onclick="goSplash()"><div class="pc-av" id="pav">—</div><span class="pc-name" id="pname">—</span></button>
+    </div>
+  </div>
+
+  <div class="notif-panel" id="notif-panel">
+    <div class="np-head"><span class="np-head-title"><i class="ti ti-bell"></i> Mis solicitudes</span><button class="np-close" onclick="toggleNotif()"><i class="ti ti-x"></i></button></div>
+    <div class="np-filters">
+      <button class="npf active" onclick="setNpF('all',this)">Todas</button>
+      <button class="npf" onclick="setNpF('pending',this)">Pendientes</button>
+      <button class="npf" onclick="setNpF('approved',this)">Autorizadas</button>
+      <button class="npf" onclick="setNpF('rejected',this)">No autorizadas</button>
+      <button class="npf" onclick="setNpF('confirmed',this)">Confirmadas</button>
+    </div>
+    <div class="np-list" id="np-list"></div>
+  </div>
+
+  <div class="subnav" id="snav-atc" style="display:none">
+    <button class="sntab active" onclick="showV('atc-form',this,'snav-atc')"><i class="ti ti-plus"></i> Nueva solicitud</button>
+    <button class="sntab" onclick="showV('atc-hist',this,'snav-atc');loadAtcHist()"><i class="ti ti-list"></i> Mis solicitudes</button>
+  </div>
+  <div class="subnav" id="snav-auth" style="display:none">
+    <button class="sntab active" onclick="showV('auth-list',this,'snav-auth');loadAuth()"><i class="ti ti-inbox"></i> Por autorizar</button>
+    <button class="sntab" onclick="showV('auth-conf',this,'snav-auth');loadConf()"><i class="ti ti-users"></i> Confirmaciones</button>
+    <button class="sntab" onclick="showV('auth-stats',this,'snav-auth');loadStats()"><i class="ti ti-chart-bar"></i> Estadísticas</button>
+  </div>
+
+  <div class="toast-bar" id="toast-bar"><div class="toast" id="toast"><i class="ti ti-check"></i><span id="tmsg"></span></div></div>
+
+  <div class="content">
+    <!-- ATC FORM -->
+    <div id="view-atc-form" class="form-page">
+      <div class="fs">
+        <div class="fs-head"><span class="fs-num">1</span><span class="fs-title">Datos del pedido</span></div>
+        <div class="form-grid2" style="margin-bottom:16px">
+          <div class="fld"><label>ID del pedido <span class="req">*</span></label><input type="text" id="f-id" placeholder="Ej. PED-20483"/></div>
+          <div class="fld"><label>Sucursal <span class="req">*</span></label>
+            <select id="f-suc"><option value="">Selecciona sucursal</option>
+              <option>Miramontes</option><option>La Viga</option><option>Metepec</option><option>Zaragoza</option>
+              <option>Perinorte</option><option>Puebla</option><option>Toreo</option><option>Interlomas</option>
+              <option>Santa Fe</option><option>Polanco</option><option>Querétaro</option><option>Gustavo Baz</option>
+              <option>Comercial Q</option><option>Atención a clientes</option>
+            </select>
+          </div>
+        </div>
+        <div class="fld"><label>Asesor que registra</label><div id="asesor-badge-wrap"></div></div>
+        <div class="form-grid2" style="margin-top:16px">
+          <div class="fld"><label>Fecha requerida <span class="req">*</span></label><input type="date" id="f-fecha"/></div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-head"><span class="fs-num">2</span><span class="fs-title">Mercancía del pedido</span></div>
+        <div id="merch-rows"></div>
+        <button class="btn-add-row" id="btn-add-r" onclick="addRow()"><i class="ti ti-plus"></i> Agregar SKU</button>
+        <div class="max-note" id="max-note"><i class="ti ti-info-circle"></i> Máximo 4 SKUs por solicitud</div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-head"><span class="fs-num">3</span><span class="fs-title">Datos adicionales</span></div>
+        <div class="fld" style="margin-bottom:20px"><label>Observaciones para logística</label>
+          <textarea id="f-obs" placeholder="Describe la situación del cliente, detalles de entrega o cualquier dato relevante..."></textarea>
+        </div>
+        <div class="restr-label">Restricción de horario</div>
+        <div class="restr-row">
+          <div class="tgl-grp">
+            <button class="tgl" id="btn-si" onclick="setR('si')">Sí</button>
+            <button class="tgl" id="btn-no" onclick="setR('no')">No</button>
+          </div>
+          <div class="cual-wrap" id="cual-wrap" style="display:none"><input type="text" id="f-cual" placeholder="¿Cuál? Ej. Solo de 10:00 a 14:00, martes y jueves"/></div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-head"><span class="fs-num">4</span><span class="fs-title">Formato de soporte</span></div>
+        <div class="upload-zone" onclick="document.getElementById('file-inp').click()">
+          <i class="ti ti-cloud-upload uz-icon"></i>
+          <div class="uz-title">Arrastra o haz clic para subir el formato</div>
+          <div class="uz-sub">PDF, Word o imagen — máx. 10 MB</div>
+        </div>
+        <input type="file" id="file-inp" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onchange="handleFile(event)"/>
+        <div id="file-ind" style="display:none"></div>
+        <button class="btn-submit" id="btn-submit" onclick="submitForm()"><i class="ti ti-send"></i> Enviar solicitud</button>
+      </div>
+    </div>
+
+    <!-- ATC HIST -->
+    <div id="view-atc-hist" style="display:none" class="max-wrap">
+      <div class="filter-row">
+        <button class="fp active" onclick="setAtcF('all',this)">Todas</button>
+        <button class="fp" onclick="setAtcF('pending',this)">Pendientes</button>
+        <button class="fp" onclick="setAtcF('approved',this)">Autorizadas</button>
+        <button class="fp" onclick="setAtcF('rejected',this)">No autorizadas</button>
+        <button class="fp" onclick="setAtcF('confirmed',this)">Confirmadas</button>
+      </div>
+      <div id="atc-hist-el"></div>
+    </div>
+
+    <!-- AUTH LIST -->
+    <div id="view-auth-list" style="display:none" class="max-wrap">
+      <div class="filter-row">
+        <button class="fp active" onclick="setAuthF('all',this)">Todas</button>
+        <button class="fp" onclick="setAuthF('pending',this)">Pendientes</button>
+        <button class="fp" onclick="setAuthF('approved',this)">Autorizadas</button>
+        <button class="fp" onclick="setAuthF('rejected',this)">No autorizadas</button>
+      </div>
+      <div id="auth-list-el"></div>
+    </div>
+
+    <!-- AUTH CONF -->
+    <div id="view-auth-conf" style="display:none" class="max-wrap">
+      <div class="filter-row">
+        <button class="fp active" onclick="setConfF('all',this)">Todas</button>
+        <button class="fp" onclick="setConfF('waiting',this)">Sin confirmar</button>
+        <button class="fp" onclick="setConfF('confirmed',this)">Confirmadas</button>
+      </div>
+      <div id="auth-conf-el"></div>
+    </div>
+
+    <!-- AUTH STATS -->
+    <div id="view-auth-stats" style="display:none" class="max-wrap">
+      <div id="stats-el"></div>
+    </div>
+  </div>
+</div>
+
+<div class="auth-corner" id="auth-corner" style="display:none">
+  <button class="auth-corner-btn" onclick="openAuthLogin()"><i class="ti ti-shield-check"></i> Autorizador</button>
+</div>
+
+<script>
+/* ── SUPABASE ── */
+const SB_URL='https://pykskbxljpifoahlrwzb.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB5a3NrYnhsanBpZm9haGxyd3piIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MTEyNzgsImV4cCI6MjA5OTA4NzI3OH0.Dd4X83ZeQTWTjAto7pxJVYiz-Al5mYKDlu3gSRMCB5s';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+/* ── CONSTANTS ── */
+const AUTH_CREDS={id:'yarekassel',pw:'kassel'};
+const TIPOS={cambio:'Cambio físico',reparacion:'Reparación',cancelacion:'Cancelación',cambiomodelo:'Cambio de modelo',reentrega:'Reentrega',servtecnico:'Servicio técnico'};
+const TIPO_CSS={cambio:'tc',reparacion:'tr2',cancelacion:'tx',cambiomodelo:'tcm',reentrega:'tre',servtecnico:'tst'};
+const MOTIVOS=['Solicitud del cliente','Falta de mercancía','N99','Profeco','Error de vendedor','Error de ATC','Necesidad operativa'];
+const SUCURSALES=['Miramontes','La Viga','Metepec','Zaragoza','Perinorte','Puebla','Toreo','Interlomas','Santa Fe','Polanco','Querétaro','Gustavo Baz','Comercial Q','Atención a clientes'];
+const MAX=4;
+
+/* ── STATE ── */
+let role='',currentAsesor=null,rowIds=[],nid=0,rv='',attachedFile=null;
+let atcF='all',authF='all',confF='all',npF='all';
+let allSolicitudes=[];
+
+/* ── LOADING ── */
+function showLoad(txt='Cargando...'){document.getElementById('loading').classList.add('show');document.getElementById('loading-text').textContent=txt;}
+function hideLoad(){document.getElementById('loading').classList.remove('show');}
+
+/* ── SPLASH ── */
+async function initSplash(){
+  document.getElementById('auth-corner').style.display='flex';
+  showLoad('Cargando asesores...');
+  const{data,error}=await sb.from('asesores').select('id,nombre').eq('activo',true).order('nombre');
+  hideLoad();
+  if(error){showToast('Error conectando a la base de datos');return;}
+  const sel=document.getElementById('sel-asesor');
+  data.forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.nombre;sel.appendChild(o);});
+}
+
+/* ── LOGIN ASESOR ── */
+function openAsesorLogin(){
+  document.getElementById('login-asesor').style.display='flex';
+  document.getElementById('asesor-err').textContent='';
+  ['p1','p2','p3','p4'].forEach(id=>document.getElementById(id).value='');
+  setTimeout(()=>document.getElementById('sel-asesor').focus(),100);
+}
+function openAuthLogin(){
+  document.getElementById('login-auth').style.display='flex';
+  document.getElementById('auth-err').textContent='';
+  document.getElementById('auth-id').value='';
+  document.getElementById('auth-pw').value='';
+  setTimeout(()=>document.getElementById('auth-id').focus(),100);
+}
+function closeAllLogins(){
+  document.getElementById('login-asesor').style.display='none';
+  document.getElementById('login-auth').style.display='none';
+}
+
+function pinMove(el,nextId){
+  if(el.value&&nextId)document.getElementById(nextId).focus();
+}
+function pinBack(e,el,prevId){
+  if(e.key==='Backspace'&&!el.value&&prevId)document.getElementById(prevId).focus();
+}
+
+async function tryAsesorLogin(){
+  const asesorId=document.getElementById('sel-asesor').value;
+  const pin=['p1','p2','p3','p4'].map(id=>document.getElementById(id).value).join('');
+  const err=document.getElementById('asesor-err');
+  if(!asesorId){err.textContent='Selecciona tu nombre';return;}
+  if(pin.length<4){err.textContent='Ingresa tu PIN de 4 dígitos';return;}
+  showLoad('Verificando...');
+  const{data,error}=await sb.from('asesores').select('id,nombre,pin').eq('id',asesorId).eq('pin',pin).eq('activo',true).single();
+  hideLoad();
+  if(error||!data){err.textContent='PIN incorrecto. Inténtalo de nuevo.';['p1','p2','p3','p4'].forEach(id=>document.getElementById(id).value='');document.getElementById('p1').focus();return;}
+  currentAsesor=data;
+  closeAllLogins();
+  enterApp('atc');
+}
+
+async function tryAuthLogin(){
+  const id=document.getElementById('auth-id').value.trim();
+  const pw=document.getElementById('auth-pw').value;
+  const err=document.getElementById('auth-err');
+  if(!id||!pw){err.textContent='Completa ambos campos';return;}
+  if(id===AUTH_CREDS.id&&pw===AUTH_CREDS.pw){closeAllLogins();enterApp('auth');}
+  else{err.textContent='ID o contraseña incorrectos';document.getElementById('auth-pw').value='';document.getElementById('auth-pw').focus();}
+}
+
+/* ── APP ENTRY ── */
+function enterApp(r){
+  role=r;
+  document.getElementById('splash').style.display='none';
+  document.getElementById('shell').style.display='flex';
+  document.getElementById('auth-corner').style.display='none';
+  const isAtc=r==='atc';
+  document.getElementById('tb-role').textContent=isAtc?(currentAsesor?.nombre||'Atención a clientes'):'Autorizador';
+  const initials=isAtc?(currentAsesor?.nombre||'AC').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase():'AU';
+  document.getElementById('pav').textContent=initials;
+  document.getElementById('pname').textContent=isAtc?(currentAsesor?.nombre||'—'):'Autorizador';
+  document.getElementById('snav-atc').style.display=isAtc?'flex':'none';
+  document.getElementById('snav-auth').style.display=isAtc?'none':'flex';
+  if(isAtc){
+    renderAsesorBadge();
+    showVD('atc-form');
+    document.querySelector('#snav-atc .sntab').classList.add('active');
+    initRows();
+  } else {
+    showVD('auth-list');
+    loadAuth();
+    document.querySelector('#snav-auth .sntab').classList.add('active');
+  }
+}
+
+function goSplash(){
+  document.getElementById('shell').style.display='none';
+  document.getElementById('splash').style.display='flex';
+  document.getElementById('auth-corner').style.display='flex';
+  document.getElementById('notif-panel').classList.remove('open');
+  role='';currentAsesor=null;rowIds=[];nid=0;rv='';attachedFile=null;
+}
+
+function renderAsesorBadge(){
+  const n=currentAsesor?.nombre||'—';
+  const initials=n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+  document.getElementById('asesor-badge-wrap').innerHTML=`
+    <div class="asesor-badge">
+      <div class="asesor-badge-av">${initials}</div>
+      <div><div class="asesor-badge-name">${n}</div><div class="asesor-badge-lbl">Asesor registrado automáticamente</div></div>
+    </div>`;
+}
+
+/* ── VIEWS ── */
+function showV(id,btn,nav){
+  document.querySelectorAll('#'+nav+' .sntab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');showVD(id);
+}
+function showVD(id){
+  ['atc-form','atc-hist','auth-list','auth-conf','auth-stats'].forEach(v=>{
+    const e=document.getElementById('view-'+v);if(e)e.style.display='none';
+  });
+  const e=document.getElementById('view-'+id);if(e)e.style.display='block';
+}
+
+/* ── MERCH ROWS ── */
+const tO=()=>`<option value="">Tipo *</option>${Object.entries(TIPOS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}`;
+const mO=()=>`<option value="">Motivo *</option>${MOTIVOS.map(m=>`<option value="${m}">${m}</option>`).join('')}`;
+const gO=()=>`<option value="">Gestor *</option><option value="servicios">Servicios</option><option value="logistica">Logística</option>`;
+
+function buildRow(id,num,first){
+  return `<div id="wr-${id}" class="merch-card">
+    <div class="merch-card-top">
+      <div class="merch-card-num"><div class="rnum" id="rn-${id}">${num}</div><span class="merch-card-lbl" id="rl-${id}">SKU ${num}</span></div>
+      ${first?'':`<button class="btn-del-r" onclick="delRow(${id})"><i class="ti ti-trash"></i> Eliminar</button>`}
+    </div>
+    <div class="merch-row-top">
+      <div class="mc-fld"><span class="mc-lbl">Código</span><input type="text" id="mc-${id}" placeholder="Ej. MIL-3P-GR"/></div>
+      <div class="mc-fld"><span class="mc-lbl">Descripción</span><input type="text" id="md-${id}" placeholder="Ej. Sofá Milano 3 plazas gris"/></div>
+      <div class="mc-fld"><span class="mc-lbl">Cantidad</span><input type="number" id="mq-${id}" placeholder="1" min="1" style="text-align:center"/></div>
+    </div>
+    <div class="merch-row-bot">
+      <div class="mc-fld"><span class="mc-lbl">Tipo de solicitud</span><select id="mt-${id}">${tO()}</select></div>
+      <div class="mc-fld"><span class="mc-lbl">Motivo</span><select id="mm-${id}">${mO()}</select></div>
+      <div class="mc-fld"><span class="mc-lbl">¿Quién gestiona?</span><select id="mg-${id}">${gO()}</select></div>
+    </div>
+  </div>`;
+}
+function initRows(){const id=nid++;rowIds=[id];document.getElementById('merch-rows').innerHTML=buildRow(id,1,true);}
+function addRow(){
+  if(rowIds.length>=MAX)return;
+  const id=nid++;rowIds.push(id);
+  const d=document.createElement('div');d.innerHTML=buildRow(id,rowIds.length,false);
+  document.getElementById('merch-rows').appendChild(d.firstElementChild);
+  if(rowIds.length>=MAX){document.getElementById('btn-add-r').style.display='none';document.getElementById('max-note').style.display='flex';}
+}
+function delRow(id){
+  rowIds=rowIds.filter(r=>r!==id);document.getElementById('wr-'+id)?.remove();
+  document.getElementById('btn-add-r').style.display='flex';document.getElementById('max-note').style.display='none';
+  rowIds.forEach((r,i)=>{
+    const n=document.getElementById('rn-'+r);if(n)n.textContent=i+1;
+    const l=document.getElementById('rl-'+r);if(l)l.textContent='SKU '+(i+1);
+  });
+}
+function getM(){
+  return rowIds.map(id=>{
+    const code=(document.getElementById('mc-'+id)||{}).value||'';
+    const desc=(document.getElementById('md-'+id)||{}).value||'';
+    const qty=parseInt((document.getElementById('mq-'+id)||{}).value)||1;
+    const tipo=(document.getElementById('mt-'+id)||{}).value||'';
+    const motivo=(document.getElementById('mm-'+id)||{}).value||'';
+    const gestor=(document.getElementById('mg-'+id)||{}).value||'';
+    return(code.trim()||desc.trim())?{code:code.trim(),desc:desc.trim(),qty,tipo,motivo,gestor}:null;
+  }).filter(Boolean);
+}
+
+function setR(v){
+  rv=v;
+  document.getElementById('btn-si').className='tgl'+(v==='si'?' si':'');
+  document.getElementById('btn-no').className='tgl'+(v==='no'?' no':'');
+  document.getElementById('cual-wrap').style.display=v==='si'?'flex':'none';
+  if(v==='no')document.getElementById('f-cual').value='';
+}
+function handleFile(e){
+  const f=e.target.files[0];if(!f)return;attachedFile=f;
+  const i=document.getElementById('file-ind');i.style.display='block';
+  i.innerHTML=`<div class="file-ok"><i class="ti ti-file-check"></i>${f.name} <span style="margin-left:auto;opacity:.6;font-size:11px">${(f.size/1024).toFixed(0)} KB</span></div>`;
+}
+
+/* ── SUBMIT ── */
+async function submitForm(){
+  const pedido=document.getElementById('f-id').value.trim();
+  const suc=document.getElementById('f-suc').value;
+  const fecha=document.getElementById('f-fecha').value;
+  const merch=getM();
+  if(!pedido||!suc||!fecha){showToast('Completa los datos del pedido');return;}
+  if(!merch.length){showToast('Agrega al menos un SKU');return;}
+  if(merch.find(m=>!m.tipo)){showToast('Selecciona el tipo para cada SKU');return;}
+  if(merch.find(m=>!m.motivo)){showToast('Selecciona el motivo para cada SKU');return;}
+  if(merch.find(m=>!m.gestor)){showToast('Selecciona el gestor para cada SKU');return;}
+
+  const btn=document.getElementById('btn-submit');
+  btn.disabled=true;btn.textContent='Enviando...';
+  showLoad('Guardando solicitud...');
+
+  // Generate req_id
+  const reqId='REQ-'+Date.now().toString().slice(-6);
+  const cual=document.getElementById('f-cual').value.trim();
+  const obs=document.getElementById('f-obs').value.trim();
+
+  // Insert solicitud
+  const{data:sol,error:solErr}=await sb.from('solicitudes').insert({
+    req_id:reqId,pedido,sucursal:suc,fecha_requerida:fecha,
+    asesor_id:currentAsesor.id,asesor_nombre:currentAsesor.nombre,
+    obs,restriccion:rv||'no',cual:rv==='si'?cual:'',
+    phase1:'pending',phase2:''
+  }).select().single();
+
+  if(solErr){hideLoad();btn.disabled=false;btn.innerHTML='<i class="ti ti-send"></i> Enviar solicitud';showToast('Error al guardar. Inténtalo de nuevo.');return;}
+
+  // Insert SKUs
+  const skus=merch.map(m=>({solicitud_id:sol.id,codigo:m.code,descripcion:m.desc,cantidad:m.qty,tipo:m.tipo,motivo:m.motivo,gestor:m.gestor}));
+  await sb.from('solicitud_skus').insert(skus);
+
+  // Upload file if present
+  if(attachedFile){
+    showLoad('Subiendo archivo...');
+    const ext=attachedFile.name.split('.').pop();
+    const path=`${sol.id}/${Date.now()}.${ext}`;
+    const{data:up}=await sb.storage.from('formatos').upload(path,attachedFile);
+    if(up){
+      const{data:{publicUrl}}=sb.storage.from('formatos').getPublicUrl(path);
+      await sb.from('solicitud_archivos').insert({solicitud_id:sol.id,nombre_archivo:attachedFile.name,storage_path:path,url:publicUrl});
+    }
+  }
+
+  hideLoad();btn.disabled=false;btn.innerHTML='<i class="ti ti-send"></i> Enviar solicitud';
+  resetForm();
+  showToast('Solicitud enviada correctamente');
+  setTimeout(()=>{
+    const btn2=document.querySelector('#snav-atc .sntab:nth-child(2)');
+    showV('atc-hist',btn2,'snav-atc');loadAtcHist();
+  },900);
+}
+
+function resetForm(){
+  ['f-id','f-fecha','f-obs','f-cual'].forEach(k=>{const e=document.getElementById(k);if(e)e.value='';});
+  document.getElementById('f-suc').selectedIndex=0;
+  document.getElementById('file-ind').style.display='none';
+  rowIds=[];nid=0;initRows();
+  document.getElementById('btn-add-r').style.display='flex';document.getElementById('max-note').style.display='none';
+  rv='';document.getElementById('btn-si').className='tgl';document.getElementById('btn-no').className='tgl';
+  document.getElementById('cual-wrap').style.display='none';attachedFile=null;
+}
+
+/* ── NOTIF PANEL ── */
+function toggleNotif(){
+  const p=document.getElementById('notif-panel');p.classList.toggle('open');
+  if(p.classList.contains('open'))loadNp();
+}
+function setNpF(f,el){npF=f;document.querySelectorAll('.npf').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderNp();}
+
+async function loadNp(){
+  if(!currentAsesor)return;
+  const{data}=await sb.from('solicitudes').select('*').eq('asesor_id',currentAsesor.id).order('created_at',{ascending:false});
+  allSolicitudes=data||[];renderNp();
+}
+function sKey(r){if(r.phase2==='confirmed')return'confirmed';if(r.phase1==='approved')return'approved';if(r.phase1==='rejected')return'rejected';return'pending';}
+function renderNp(){
+  const list=document.getElementById('np-list');
+  const fil=npF==='all'?allSolicitudes:allSolicitudes.filter(r=>sKey(r)===npF);
+  if(!fil.length){list.innerHTML='<div style="padding:20px;text-align:center;color:#bbb;font-size:13px">Sin solicitudes</div>';return;}
+  const iM={pending:'ti-clock',approved:'ti-check',rejected:'ti-x',confirmed:'ti-circle-check'};
+  const cM={pending:'nic-p',approved:'nic-a',rejected:'nic-r',confirmed:'nic-c'};
+  const bM={pending:'nbp',approved:'nba',rejected:'nbr',confirmed:'nbc'};
+  const lM={pending:'Pendiente',approved:'Autorizada',rejected:'No autorizada',confirmed:'Confirmada'};
+  list.innerHTML=fil.map(r=>{const k=sKey(r);return`
+    <div class="np-item">
+      <div class="np-ico ${cM[k]}"><i class="ti ${iM[k]}"></i></div>
+      <div class="np-body">
+        <div class="np-ititle">${r.pedido} — ${r.sucursal}</div>
+        <div class="np-imeta">${fmtD(r.fecha_requerida)} <span class="np-badge ${bM[k]}">${lM[k]}</span></div>
+        ${r.phase1_reason&&(k==='rejected'||k==='approved')?`<div style="font-size:11px;color:#888;margin-top:4px;font-style:italic">"${r.phase1_reason}"</div>`:''}
+      </div>
+    </div>`;}).join('');
+}
+
+/* ── ATC HISTORY ── */
+function setAtcF(f,el){atcF=f;document.querySelectorAll('#view-atc-hist .fp').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderAtcHist();}
+
+async function loadAtcHist(){
+  showLoad('Cargando solicitudes...');
+  const{data}=await sb.from('solicitudes').select('*,solicitud_skus(*),solicitud_archivos(*)').eq('asesor_id',currentAsesor.id).order('created_at',{ascending:false});
+  allSolicitudes=data||[];hideLoad();renderAtcHist();
+}
+
+function renderAtcHist(){
+  const list=document.getElementById('atc-hist-el');
+  const fil=atcF==='all'?allSolicitudes:allSolicitudes.filter(r=>sKey(r)===atcF);
+  if(!fil.length){list.innerHTML='<div class="empty"><i class="ti ti-inbox"></i><p>Sin solicitudes</p></div>';return;}
+  const sc={pending:'stat-p',approved:'stat-a',rejected:'stat-r',confirmed:'stat-c'};
+  const sl={pending:'Pendiente',approved:'Autorizada',rejected:'No autorizada',confirmed:'Confirmada'};
+  list.innerHTML=fil.map(r=>{
+    const k=sKey(r);
+    return`<div class="auth-card">
+      <div class="ac-header">
+        <div class="ac-ids"><span class="ac-rid">${r.req_id}</span><span class="ac-ped">${r.pedido}</span><span class="ac-suc">${r.sucursal}</span>
+        ${r.restriccion==='si'?`<span class="restr-badge"><i class="ti ti-clock"></i> ${r.cual||'Restricción'}</span>`:''}</div>
+        <span class="${sc[k]}">${sl[k]}</span>
+      </div>
+      <div class="ac-body">
+        <div class="ac-meta">
+          <div class="ac-mf"><div class="ac-mfl">Fecha requerida</div><div class="ac-mfv">${fmtD(r.fecha_requerida)}</div></div>
+          <div class="ac-mf"><div class="ac-mfl">SKUs</div><div class="ac-mfv">${(r.solicitud_skus||[]).length}</div></div>
+          <div class="ac-mf" style="border-right:none"><div class="ac-mfl">Enviada</div><div class="ac-mfv">${fmtDT(r.created_at)}</div></div>
+        </div>
+        <div class="merch-sec-lbl">Mercancía</div>
+        ${(r.solicitud_skus||[]).map((m,i)=>dispSKU(m,i)).join('')}
+        ${r.obs?`<div class="ac-obs"><strong style="font-size:12px;color:#666">Observaciones:</strong> ${r.obs}</div>`:''}
+        ${r.phase1_reason?`<div class="ac-obs auth-note"><strong style="font-size:12px">Motivo del autorizador:</strong> ${r.phase1_reason}</div>`:''}
+        ${(r.solicitud_archivos||[]).map(f=>`<a class="file-link" href="${f.url}" target="_blank"><i class="ti ti-paperclip"></i>${f.nombre_archivo}</a>`).join('')}
+        ${k==='approved'?`<button class="confirm-btn" onclick="atcConfirm('${r.id}')"><i class="ti ti-circle-check"></i> Confirmado con cliente</button>`:''}
+        ${k==='confirmed'?`<div class="confirmed-strip"><i class="ti ti-circle-check" style="font-size:18px"></i> Confirmado — el autorizador fue notificado</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function atcConfirm(id){
+  showLoad('Confirmando...');
+  await sb.from('solicitudes').update({phase2:'confirmed'}).eq('id',id);
+  hideLoad();showToast('Confirmación enviada al autorizador');loadAtcHist();
+}
+
+/* ── AUTH LIST ── */
+let authSolicitudes=[];
+function setAuthF(f,el){authF=f;document.querySelectorAll('#view-auth-list .fp').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderAuth();}
+
+async function loadAuth(){
+  showLoad('Cargando solicitudes...');
+  const{data}=await sb.from('solicitudes').select('*,solicitud_skus(*),solicitud_archivos(*)').order('created_at',{ascending:false});
+  authSolicitudes=data||[];hideLoad();renderAuth();
+  const p=authSolicitudes.filter(r=>r.phase1==='pending').length;
+  document.getElementById('ndot').style.display=p?'block':'none';
+}
+
+function renderAuth(){
+  const list=document.getElementById('auth-list-el');
+  const fil=authF==='all'?authSolicitudes:authSolicitudes.filter(r=>r.phase1===authF);
+  if(!fil.length){list.innerHTML='<div class="empty"><i class="ti ti-inbox"></i><p>Sin solicitudes</p></div>';return;}
+  list.innerHTML=fil.map(r=>`
+    <div class="auth-card">
+      <div class="ac-header">
+        <div class="ac-ids"><span class="ac-rid">${r.req_id}</span><span class="ac-ped">${r.pedido}</span><span class="ac-suc">${r.sucursal}</span>
+        ${r.restriccion==='si'?`<span class="restr-badge"><i class="ti ti-clock"></i> ${r.cual||'Restricción'}</span>`:''}</div>
+        <span class="${r.phase1==='pending'?'stat-p':r.phase1==='approved'?'stat-a':'stat-r'}">${r.phase1==='pending'?'Pendiente':r.phase1==='approved'?'Autorizada':'No autorizada'}</span>
+      </div>
+      <div class="ac-body">
+        <div class="ac-meta">
+          <div class="ac-mf"><div class="ac-mfl">Asesor</div><div class="ac-mfv">${r.asesor_nombre||'—'}</div></div>
+          <div class="ac-mf"><div class="ac-mfl">Fecha requerida</div><div class="ac-mfv">${fmtD(r.fecha_requerida)}</div></div>
+          <div class="ac-mf" style="border-right:none"><div class="ac-mfl">Sucursal</div><div class="ac-mfv">${r.sucursal}</div></div>
+        </div>
+        <div class="merch-sec-lbl">Mercancía</div>
+        ${(r.solicitud_skus||[]).map((m,i)=>dispSKU(m,i)).join('')}
+        ${r.obs?`<div class="ac-obs"><strong style="font-size:12px;color:#666">Observaciones:</strong> ${r.obs}</div>`:''}
+        ${r.phase1_reason?`<div class="ac-obs auth-note"><strong style="font-size:12px">Motivo registrado:</strong> ${r.phase1_reason}</div>`:''}
+        ${(r.solicitud_archivos||[]).map(f=>`<a class="file-link" href="${f.url}" target="_blank"><i class="ti ti-paperclip"></i>${f.nombre_archivo}</a>`).join('')}
+        ${r.phase1==='pending'?`
+        <div class="decision-area">
+          <div class="dec-lbl">Decisión</div>
+          <textarea class="dec-ta" id="ra-${r.id}" placeholder="Escribe el motivo de tu decisión — este mensaje le llegará al solicitante..."></textarea>
+          <div class="dec-btns">
+            <button class="btn-rej" onclick="decide('${r.id}','rejected')"><i class="ti ti-x"></i> No autorizar</button>
+            <button class="btn-aut" onclick="decide('${r.id}','approved')"><i class="ti ti-check"></i> Autorizar</button>
+          </div>
+        </div>`:''}
+      </div>
+    </div>`).join('');
+}
+
+async function decide(id,dec){
+  const ta=document.getElementById('ra-'+id);
+  const reason=(ta?.value||'').trim();
+  if(!reason){showToast('Escribe el motivo de tu decisión');ta?.focus();return;}
+  showLoad('Guardando decisión...');
+  await sb.from('solicitudes').update({phase1:dec,phase1_reason:reason}).eq('id',id);
+  hideLoad();showToast(dec==='approved'?'Solicitud autorizada':'Solicitud rechazada');loadAuth();
+}
+
+/* ── AUTH CONF ── */
+let confSolicitudes=[];
+function setConfF(f,el){confF=f;document.querySelectorAll('#view-auth-conf .fp').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderConf();}
+
+async function loadConf(){
+  showLoad('Cargando confirmaciones...');
+  const{data}=await sb.from('solicitudes').select('*,solicitud_skus(*)').eq('phase1','approved').order('created_at',{ascending:false});
+  confSolicitudes=data||[];hideLoad();renderConf();
+}
+
+function renderConf(){
+  const list=document.getElementById('auth-conf-el');
+  const fil=confF==='all'?confSolicitudes:confF==='confirmed'?confSolicitudes.filter(r=>r.phase2==='confirmed'):confSolicitudes.filter(r=>r.phase2!=='confirmed');
+  if(!fil.length){list.innerHTML='<div class="empty"><i class="ti ti-inbox"></i><p>Sin confirmaciones</p></div>';return;}
+  list.innerHTML=fil.map(r=>`
+    <div class="auth-card" style="${r.phase2==='confirmed'?'border-left:3px solid #059669':''}">
+      <div class="ac-header">
+        <div class="ac-ids"><span class="ac-rid">${r.req_id}</span><span class="ac-ped">${r.pedido}</span><span class="ac-suc">${r.sucursal}</span></div>
+        <span class="${r.phase2==='confirmed'?'stat-c':'stat-a'}">${r.phase2==='confirmed'?'Confirmado con cliente':'Sin confirmar'}</span>
+      </div>
+      <div class="ac-body">
+        <div class="ac-meta">
+          <div class="ac-mf"><div class="ac-mfl">Asesor</div><div class="ac-mfv">${r.asesor_nombre||'—'}</div></div>
+          <div class="ac-mf"><div class="ac-mfl">Fecha requerida</div><div class="ac-mfv">${fmtD(r.fecha_requerida)}</div></div>
+          <div class="ac-mf" style="border-right:none"><div class="ac-mfl">Sucursal</div><div class="ac-mfv">${r.sucursal}</div></div>
+        </div>
+        <div class="merch-sec-lbl">Mercancía</div>
+        ${(r.solicitud_skus||[]).map((m,i)=>dispSKU(m,i)).join('')}
+        <div class="ac-obs auth-note"><strong style="font-size:12px">Autorizado porque:</strong> ${r.phase1_reason}</div>
+        ${r.phase2==='confirmed'
+          ?`<div class="confirmed-strip"><i class="ti ti-circle-check" style="font-size:18px"></i> Atención a clientes confirmó con el cliente</div>`
+          :`<div class="waiting-strip"><i class="ti ti-clock" style="font-size:16px"></i> En espera de confirmación con el cliente</div>`}
+      </div>
+    </div>`).join('');
+}
+
+/* ── STATS ── */
+async function loadStats(){
+  showLoad('Calculando estadísticas...');
+  const{data:sols}=await sb.from('solicitudes').select('*');
+  const{data:skus}=await sb.from('solicitud_skus').select('*');
+  hideLoad();
+  renderStats(sols||[],skus||[]);
+}
+
+function renderStats(sols,skus){
+  const el=document.getElementById('stats-el');
+  const total=sols.length;
+  const approved=sols.filter(r=>r.phase1==='approved').length;
+  const rejected=sols.filter(r=>r.phase1==='rejected').length;
+  const pending=sols.filter(r=>r.phase1==='pending').length;
+  const confirmed=sols.filter(r=>r.phase2==='confirmed').length;
+
+  // Sucursal
+  const sucMap={};sols.forEach(r=>{sucMap[r.sucursal]=(sucMap[r.sucursal]||0)+1;});
+  const sucList=Object.entries(sucMap).sort((a,b)=>b[1]-a[1]);
+  const maxSuc=sucList[0]?sucList[0][1]:1;
+
+  // Tipo
+  const tipoMap={};skus.forEach(s=>{const l=TIPOS[s.tipo]||s.tipo||'Otro';tipoMap[l]=(tipoMap[l]||0)+1;});
+  const tipoList=Object.entries(tipoMap).sort((a,b)=>b[1]-a[1]);
+  const maxTipo=tipoList[0]?tipoList[0][1]:1;
+
+  // Asesor + motivos
+  const asesorMap={};
+  sols.forEach(r=>{
+    const a=r.asesor_nombre||'Sin asesor';
+    if(!asesorMap[a])asesorMap[a]={total:0,motivos:{}};
+    asesorMap[a].total++;
+  });
+  skus.forEach(s=>{
+    const sol=sols.find(r=>r.id===s.solicitud_id);
+    if(!sol)return;
+    const a=sol.asesor_nombre||'Sin asesor';
+    if(!asesorMap[a])asesorMap[a]={total:0,motivos:{}};
+    const mot=s.motivo||'Sin motivo';
+    asesorMap[a].motivos[mot]=(asesorMap[a].motivos[mot]||0)+1;
+  });
+  const asesores=Object.entries(asesorMap).sort((a,b)=>b[1].total-a[1].total);
+  const pct=(v,max)=>Math.max(4,Math.round((v/max)*100))+'%';
+  const COLORS=['#059669','#2563eb','#d97706','#7c3aed','#dc2626','#0891b2','#be185d','#92400e'];
+
+  el.innerHTML=`
+  <div class="stats-section">
+    <div class="stats-section-title"><i class="ti ti-chart-pie"></i> Resumen general</div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-val">${total}</div><div class="kpi-lbl">Total</div></div>
+      <div class="kpi green"><div class="kpi-val">${approved}</div><div class="kpi-lbl">Autorizadas</div></div>
+      <div class="kpi red"><div class="kpi-val">${rejected}</div><div class="kpi-lbl">No autorizadas</div></div>
+      <div class="kpi yellow"><div class="kpi-val">${pending}</div><div class="kpi-lbl">Pendientes</div></div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="kpi blue"><div class="kpi-val">${confirmed}</div><div class="kpi-lbl">Confirmadas</div></div>
+      <div class="kpi"><div class="kpi-val">${total?Math.round((approved/total)*100):0}%</div><div class="kpi-lbl">Tasa de autorización</div></div>
+      <div class="kpi"><div class="kpi-val">${total?Math.round((rejected/total)*100):0}%</div><div class="kpi-lbl">Tasa de rechazo</div></div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <div class="stats-section-title"><i class="ti ti-building-store"></i> Solicitudes por sucursal</div>
+    <div class="bar-chart">
+      <div class="bar-chart-head"><i class="ti ti-building-store"></i> Sucursales</div>
+      <div class="bar-chart-body">
+        ${sucList.length?sucList.map(([s,c])=>`<div class="bar-row"><span class="bar-name" title="${s}">${s}</span><div class="bar-track"><div class="bar-fill" style="width:${pct(c,maxSuc)};background:#059669"></div></div><span class="bar-count">${c}</span></div>`).join(''):'<div style="color:#ccc;text-align:center;padding:16px;font-size:13px">Sin datos</div>'}
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <div class="stats-section-title"><i class="ti ti-tag"></i> Tipos de solicitud</div>
+    <div class="bar-chart">
+      <div class="bar-chart-head"><i class="ti ti-tag"></i> Tipos más frecuentes</div>
+      <div class="bar-chart-body">
+        ${tipoList.length?tipoList.map(([t,c])=>`<div class="bar-row"><span class="bar-name" title="${t}">${t}</span><div class="bar-track"><div class="bar-fill" style="width:${pct(c,maxTipo)};background:#d97706"></div></div><span class="bar-count">${c}</span></div>`).join(''):'<div style="color:#ccc;text-align:center;padding:16px;font-size:13px">Sin datos</div>'}
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <div class="stats-section-title"><i class="ti ti-user"></i> Motivos por asesor</div>
+    <div class="asesor-stat-grid">
+      ${asesores.map(([nombre,s])=>{
+        const motList=Object.entries(s.motivos).sort((a,b)=>b[1]-a[1]);
+        const totMot=Object.values(s.motivos).reduce((a,b)=>a+b,0)||1;
+        return`<div class="asesor-card">
+          <div class="asesor-head"><span class="asesor-name">${nombre}</span><span class="asesor-total">${s.total} solicitud${s.total!==1?'es':''}</span></div>
+          <div class="asesor-body">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:#aaa;font-weight:700;margin-bottom:10px">Motivos de solicitud</div>
+            ${motList.length?motList.map(([mot,cnt],idx)=>{
+              const p=Math.round((cnt/totMot)*100);
+              return`<div style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <span style="font-size:12px;color:#333;font-weight:500">${mot}</span>
+                  <span style="font-size:12px;font-weight:700;color:#111">${cnt} <span style="color:#aaa;font-weight:400">(${p}%)</span></span>
+                </div>
+                <div style="background:#f0f0f0;border-radius:20px;height:7px;overflow:hidden">
+                  <div style="width:${p}%;height:7px;border-radius:20px;background:${COLORS[idx%COLORS.length]};transition:width 0.5s"></div>
+                </div>
+              </div>`;
+            }).join(''):`<div style="color:#ccc;font-size:12px;text-align:center;padding:10px">Sin SKUs registrados</div>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* ── SKU DISPLAY ── */
+function dispSKU(m,i){
+  const tl=TIPOS[m.tipo]||m.tipo||'—';
+  const tc=TIPO_CSS[m.tipo]||'tmot';
+  const gc=m.gestor==='servicios'?'tser':'tlog';
+  const gl=m.gestor==='servicios'?'Servicios':'Logística';
+  return`<div class="merch-disp">
+    <div class="md-top">
+      <div class="md-fld"><div class="md-lbl">Código</div><div class="md-val">${m.codigo||'—'}</div></div>
+      <div class="md-fld"><div class="md-lbl">Descripción</div><div class="md-val">${m.descripcion||'—'}</div></div>
+      <div class="md-fld"><div class="md-lbl">Cant.</div><div class="md-val">${m.cantidad}</div></div>
+    </div>
+    <div class="md-bot">
+      <div class="md-fld"><div class="md-lbl">Tipo</div><span class="tag ${tc}">${tl}</span></div>
+      <div class="md-fld"><div class="md-lbl">Motivo</div><span class="tag tmot">${m.motivo||'—'}</span></div>
+      <div class="md-fld"><div class="md-lbl">Gestor</div><span class="tag ${gc}">${gl}</span></div>
+    </div>
+  </div>`;
+}
+
+/* ── HELPERS ── */
+function fmtD(d){if(!d)return'—';const[y,m,day]=d.split('T')[0].split('-');return`${parseInt(day)} ${'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')[parseInt(m)-1]} ${y}`;}
+function fmtDT(d){if(!d)return'—';const dt=new Date(d);return dt.toLocaleDateString('es-MX',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}
+function showToast(msg){
+  const bar=document.getElementById('toast-bar');const t=document.getElementById('toast');
+  document.getElementById('tmsg').textContent=msg;bar.classList.add('visible');t.classList.add('show');
+  setTimeout(()=>{t.classList.remove('show');bar.classList.remove('visible');},3200);
+}
+
+/* ── INIT ── */
+initSplash();
+</script>
+</body>
+</html>
