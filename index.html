@@ -459,9 +459,9 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
         <div class="upload-zone" onclick="document.getElementById('file-inp').click()">
           <i class="ti ti-cloud-upload uz-icon"></i>
           <div class="uz-title">Arrastra o haz clic para subir el formato</div>
-          <div class="uz-sub">PDF, Word o imagen — máx. 10 MB</div>
+          <div class="uz-sub">PDF o Excel — máx. 10 MB</div>
         </div>
-        <input type="file" id="file-inp" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onchange="handleFile(event)"/>
+        <input type="file" id="file-inp" accept=".pdf,.xlsx,.xls" onchange="handleFile(event)"/>
         <div id="file-ind" style="display:none"></div>
         <button class="btn-submit" id="btn-submit" onclick="submitForm()"><i class="ti ti-send"></i> Enviar solicitud</button>
       </div>
@@ -521,7 +521,7 @@ const sb=supabase.createClient(SB_URL,SB_KEY);
 const AUTH_CREDS={id:'yarekassel',pw:'kassel'};
 const TIPOS={cambio:'Cambio físico',reparacion:'Reparación',cancelacion:'Cancelación',cambiomodelo:'Cambio de modelo',reentrega:'Reentrega',servtecnico:'Servicio técnico'};
 const TIPO_CSS={cambio:'tc',reparacion:'tr2',cancelacion:'tx',cambiomodelo:'tcm',reentrega:'tre',servtecnico:'tst'};
-const MOTIVOS=['Solicitud del cliente','Falta de mercancía','N99','Profeco','Error de vendedor','Error de ATC','Necesidad operativa'];
+const MOTIVOS=['Solicitud del cliente','Falta de mercancía','N99','Profeco','Error de vendedor','Error de ATC','Necesidad operativa','Entrega'];
 const SUCURSALES=['Miramontes','La Viga','Metepec','Zaragoza','Perinorte','Puebla','Toreo','Interlomas','Santa Fe','Polanco','Querétaro','Gustavo Baz','Comercial Q','Atención a clientes'];
 const MAX=4;
 
@@ -959,6 +959,45 @@ function renderConf(){
     </div>`).join('');
 }
 
+/* ── SUC STATS HELPER (avoids nested template literals) ── */
+function buildSucStats(sucList, pct) {
+  const TCOLS = {
+    'Cambio físico':   '#1d4ed8',
+    'Reparación':      '#b45309',
+    'Cancelación':     '#dc2626',
+    'Cambio de modelo':'#7c3aed',
+    'Reentrega':       '#059669',
+    'Servicio técnico':'#0891b2',
+    'Otro':            '#888'
+  };
+  if (!sucList.length) return '<div style="color:#ccc;text-align:center;padding:16px;font-size:13px">Sin datos</div>';
+  return sucList.map(function([suc, sd]) {
+    const tipoEntries = Object.entries(sd.tipos).sort((a, b) => b[1] - a[1]);
+    const maxT = tipoEntries[0] ? tipoEntries[0][1] : 1;
+    let rows = '';
+    if (tipoEntries.length) {
+      tipoEntries.forEach(function([tipo, cnt]) {
+        const color = TCOLS[tipo] || '#666';
+        const w = pct(cnt, maxT);
+        rows += '<div class="bar-row">'
+          + '<span class="bar-name" title="' + tipo + '">' + tipo + '</span>'
+          + '<div class="bar-track"><div class="bar-fill" style="width:' + w + ';background:' + color + '"></div></div>'
+          + '<span class="bar-count">' + cnt + '</span>'
+          + '</div>';
+      });
+    } else {
+      rows = '<div style="color:#ccc;text-align:center;padding:10px;font-size:12px">Sin SKUs registrados</div>';
+    }
+    return '<div class="bar-chart" style="margin-bottom:14px">'
+      + '<div class="bar-chart-head" style="display:flex;align-items:center;justify-content:space-between">'
+      + '<span><i class="ti ti-building-store"></i> ' + suc + '</span>'
+      + '<span style="font-size:12px;font-weight:400;color:rgba(255,255,255,0.55)">' + sd.total + ' solicitud' + (sd.total !== 1 ? 'es' : '') + '</span>'
+      + '</div>'
+      + '<div class="bar-chart-body">' + rows + '</div>'
+      + '</div>';
+  }).join('');
+}
+
 /* ── STATS ── */
 async function loadStats(){
   showLoad('Calculando estadísticas...');
@@ -976,10 +1015,22 @@ function renderStats(sols,skus){
   const pending=sols.filter(r=>r.phase1==='pending').length;
   const confirmed=sols.filter(r=>r.phase2==='confirmed').length;
 
-  // Sucursal
-  const sucMap={};sols.forEach(r=>{sucMap[r.sucursal]=(sucMap[r.sucursal]||0)+1;});
-  const sucList=Object.entries(sucMap).sort((a,b)=>b[1]-a[1]);
-  const maxSuc=sucList[0]?sucList[0][1]:1;
+  // Sucursal + tipo breakdown
+  const sucMap={};
+  sols.forEach(r=>{
+    if(!sucMap[r.sucursal])sucMap[r.sucursal]={total:0,tipos:{}};
+    sucMap[r.sucursal].total++;
+  });
+  skus.forEach(s=>{
+    const sol=sols.find(r=>r.id===s.solicitud_id);
+    if(!sol)return;
+    const suc=sol.sucursal||'Sin sucursal';
+    if(!sucMap[suc])sucMap[suc]={total:0,tipos:{}};
+    const tl=TIPOS[s.tipo]||s.tipo||'Otro';
+    sucMap[suc].tipos[tl]=(sucMap[suc].tipos[tl]||0)+1;
+  });
+  const sucList=Object.entries(sucMap).sort((a,b)=>b[1].total-a[1].total);
+  const maxSuc=sucList[0]?sucList[0][1].total:1;
 
   // Tipo
   const tipoMap={};skus.forEach(s=>{const l=TIPOS[s.tipo]||s.tipo||'Otro';tipoMap[l]=(tipoMap[l]||0)+1;});
@@ -1022,13 +1073,8 @@ function renderStats(sols,skus){
   </div>
 
   <div class="stats-section">
-    <div class="stats-section-title"><i class="ti ti-building-store"></i> Solicitudes por sucursal</div>
-    <div class="bar-chart">
-      <div class="bar-chart-head"><i class="ti ti-building-store"></i> Sucursales</div>
-      <div class="bar-chart-body">
-        ${sucList.length?sucList.map(([s,c])=>`<div class="bar-row"><span class="bar-name" title="${s}">${s}</span><div class="bar-track"><div class="bar-fill" style="width:${pct(c,maxSuc)};background:#059669"></div></div><span class="bar-count">${c}</span></div>`).join(''):'<div style="color:#ccc;text-align:center;padding:16px;font-size:13px">Sin datos</div>'}
-      </div>
-    </div>
+    <div class="stats-section-title"><i class="ti ti-building-store"></i> Solicitudes por sucursal y tipo</div>
+    ${buildSucStats(sucList,pct)}
   </div>
 
   <div class="stats-section">
