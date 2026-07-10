@@ -709,9 +709,25 @@ function setR(v){
   if(v==='no')document.getElementById('f-cual').value='';
 }
 function handleFile(e){
-  const f=e.target.files[0];if(!f)return;attachedFile=f;
+  const f=e.target.files[0];if(!f)return;
+  const allowed=['application/pdf',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel'];
+  const ext=f.name.split('.').pop().toLowerCase();
+  const allowedExt=['pdf','xlsx','xls'];
+  if(!allowedExt.includes(ext)){
+    showToast('Solo se permiten archivos PDF o Excel (.xlsx, .xls)');
+    e.target.value='';return;
+  }
+  if(f.size>10*1024*1024){
+    showToast('El archivo supera el límite de 10 MB');
+    e.target.value='';return;
+  }
+  attachedFile=f;
+  const icons={'pdf':'ti-file-type-pdf','xlsx':'ti-file-type-xls','xls':'ti-file-type-xls'};
+  const ico=icons[ext]||'ti-file-check';
   const i=document.getElementById('file-ind');i.style.display='block';
-  i.innerHTML=`<div class="file-ok"><i class="ti ti-file-check"></i>${f.name} <span style="margin-left:auto;opacity:.6;font-size:11px">${(f.size/1024).toFixed(0)} KB</span></div>`;
+  i.innerHTML=`<div class="file-ok"><i class="ti ${ico}"></i>${f.name} <span style="margin-left:auto;opacity:.6;font-size:11px">${(f.size/1024).toFixed(0)} KB</span></div>`;
 }
 
 /* ── SUBMIT ── */
@@ -754,10 +770,23 @@ async function submitForm(){
     showLoad('Subiendo archivo...');
     const ext=attachedFile.name.split('.').pop();
     const path=`${sol.id}/${Date.now()}.${ext}`;
-    const{data:up}=await sb.storage.from('formatos').upload(path,attachedFile);
-    if(up){
-      const{data:{publicUrl}}=sb.storage.from('formatos').getPublicUrl(path);
-      await sb.from('solicitud_archivos').insert({solicitud_id:sol.id,nombre_archivo:attachedFile.name,storage_path:path,url:publicUrl});
+    const{data:up,error:upErr}=await sb.storage.from('formatos').upload(path,attachedFile,{upsert:true});
+    if(upErr){
+      console.error('Error subiendo archivo:',upErr);
+      showToast('Solicitud guardada — el archivo no pudo subirse: '+upErr.message);
+    } else {
+      const{data:urlData}=sb.storage.from('formatos').getPublicUrl(path);
+      const publicUrl=urlData?.publicUrl||'';
+      const{error:arcErr}=await sb.from('solicitud_archivos').insert({
+        solicitud_id:sol.id,
+        nombre_archivo:attachedFile.name,
+        storage_path:path,
+        url:publicUrl
+      });
+      if(arcErr){
+        console.error('Error guardando referencia de archivo:',arcErr);
+        showToast('Solicitud guardada — error al registrar el archivo adjunto');
+      }
     }
   }
 
@@ -929,7 +958,7 @@ function setConfF(f,el){confF=f;document.querySelectorAll('#view-auth-conf .fp')
 
 async function loadConf(){
   showLoad('Cargando confirmaciones...');
-  const{data}=await sb.from('solicitudes').select('*,solicitud_skus(*)').eq('phase1','approved').order('created_at',{ascending:false});
+  const{data}=await sb.from('solicitudes').select('*,solicitud_skus(*),solicitud_archivos(*)').eq('phase1','approved').order('created_at',{ascending:false});
   confSolicitudes=data||[];hideLoad();renderConf();
 }
 
