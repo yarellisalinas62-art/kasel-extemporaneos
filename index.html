@@ -471,7 +471,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
         <div class="upload-zone" onclick="document.getElementById('file-inp').click()">
           <i class="ti ti-cloud-upload uz-icon"></i>
           <div class="uz-title">Arrastra o haz clic para subir el formato</div>
-          <div class="uz-sub">PDF o Excel — máx. 10 MB</div>
+          <div class="uz-sub">PDF o Excel (.xlsx) — máx. 20 MB · Se guarda en Google Drive</div>
         </div>
         <input type="file" id="file-inp" accept=".pdf,.xlsx,.xls" onchange="handleFile(event)"/>
         <div id="file-ind" style="display:none"></div>
@@ -528,6 +528,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sa
 const SB_URL='https://pykskbxljpifoahlrwzb.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB5a3NrYnhsanBpZm9haGxyd3piIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MTEyNzgsImV4cCI6MjA5OTA4NzI3OH0.Dd4X83ZeQTWTjAto7pxJVYiz-Al5mYKDlu3gSRMCB5s';
 const sb=supabase.createClient(SB_URL,SB_KEY);
+const EDGE_UPLOAD_URL='https://pykskbxljpifoahlrwzb.supabase.co/functions/v1/bright-worker';
 
 /* ── CONSTANTS ── */
 const AUTH_CREDS={id:'yarekassel',pw:'kassel'};
@@ -722,17 +723,14 @@ function setR(v){
 }
 function handleFile(e){
   const f=e.target.files[0];if(!f)return;
-  const allowed=['application/pdf',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.ms-excel'];
   const ext=f.name.split('.').pop().toLowerCase();
   const allowedExt=['pdf','xlsx','xls'];
   if(!allowedExt.includes(ext)){
     showToast('Solo se permiten archivos PDF o Excel (.xlsx, .xls)');
     e.target.value='';return;
   }
-  if(f.size>10*1024*1024){
-    showToast('El archivo supera el límite de 10 MB');
+  if(f.size>20*1024*1024){
+    showToast('El archivo supera el límite de 20 MB');
     e.target.value='';return;
   }
   attachedFile=f;
@@ -777,28 +775,37 @@ async function submitForm(){
   const skus=merch.map(m=>({solicitud_id:sol.id,codigo:m.code,descripcion:m.desc,cantidad:m.qty,tipo:m.tipo,motivo:m.motivo,gestor:m.gestor}));
   await sb.from('solicitud_skus').insert(skus);
 
-  // Upload file if present
+  // Upload file to Google Drive via Edge Function
   if(attachedFile){
-    showLoad('Subiendo archivo...');
-    const ext=attachedFile.name.split('.').pop();
-    const path=`${sol.id}/${Date.now()}.${ext}`;
-    const{data:up,error:upErr}=await sb.storage.from('formatos').upload(path,attachedFile,{upsert:true});
-    if(upErr){
-      console.error('Error subiendo archivo:',upErr);
-      showToast('Solicitud guardada — el archivo no pudo subirse: '+upErr.message);
-    } else {
-      const{data:urlData}=sb.storage.from('formatos').getPublicUrl(path);
-      const publicUrl=urlData?.publicUrl||'';
-      const{error:arcErr}=await sb.from('solicitud_archivos').insert({
-        solicitud_id:sol.id,
-        nombre_archivo:attachedFile.name,
-        storage_path:path,
-        url:publicUrl
+    showLoad('Subiendo archivo a Google Drive...');
+    try {
+      const fd=new FormData();
+      fd.append('file', attachedFile);
+      fd.append('solicitud_id', sol.id);
+      const upRes=await fetch(EDGE_UPLOAD_URL,{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+SB_KEY},
+        body:fd
       });
-      if(arcErr){
-        console.error('Error guardando referencia de archivo:',arcErr);
-        showToast('Solicitud guardada — error al registrar el archivo adjunto');
+      const upData=await upRes.json();
+      if(upData.success && upData.url){
+        const{error:arcErr}=await sb.from('solicitud_archivos').insert({
+          solicitud_id:sol.id,
+          nombre_archivo:upData.file_name||attachedFile.name,
+          storage_path:upData.file_id||'',
+          url:upData.url
+        });
+        if(arcErr){
+          console.error('Error guardando referencia:',arcErr);
+          showToast('Solicitud guardada — error al registrar el archivo');
+        }
+      } else {
+        console.error('Error en Edge Function:',upData);
+        showToast('Solicitud guardada — el archivo no pudo subirse: '+(upData.error||'Error desconocido'));
       }
+    } catch(err){
+      console.error('Error subiendo archivo:',err);
+      showToast('Solicitud guardada — error de conexión al subir el archivo');
     }
   }
 
