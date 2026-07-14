@@ -779,6 +779,9 @@ async function submitForm(){
   if(attachedFile){
     showLoad('Subiendo archivo a Google Drive...');
     try {
+      console.log('[DRIVE] Iniciando subida de archivo:', attachedFile.name, attachedFile.size, 'bytes');
+      console.log('[DRIVE] Edge Function URL:', EDGE_UPLOAD_URL);
+      console.log('[DRIVE] Solicitud ID:', sol.id);
       const fd=new FormData();
       fd.append('file', attachedFile);
       fd.append('solicitud_id', sol.id);
@@ -787,8 +790,14 @@ async function submitForm(){
         headers:{'Authorization':'Bearer '+SB_KEY},
         body:fd
       });
-      const upData=await upRes.json();
+      console.log('[DRIVE] HTTP status de Edge Function:', upRes.status, upRes.statusText);
+      const rawText=await upRes.text();
+      console.log('[DRIVE] Respuesta cruda de Edge Function:', rawText);
+      let upData;
+      try { upData=JSON.parse(rawText); } catch(e){ upData={error:'Respuesta no es JSON: '+rawText}; }
+      console.log('[DRIVE] Respuesta parseada:', upData);
       if(upData.success && upData.url){
+        console.log('[DRIVE] Archivo subido OK. URL:', upData.url);
         const{error:arcErr}=await sb.from('solicitud_archivos').insert({
           solicitud_id:sol.id,
           nombre_archivo:upData.file_name||attachedFile.name,
@@ -796,16 +805,18 @@ async function submitForm(){
           url:upData.url
         });
         if(arcErr){
-          console.error('Error guardando referencia:',arcErr);
-          showToast('Solicitud guardada — error al registrar el archivo');
+          console.error('[DRIVE] Error guardando en solicitud_archivos:', arcErr);
+          showToast('Solicitud guardada — error al registrar el archivo: '+arcErr.message);
+        } else {
+          console.log('[DRIVE] Registro guardado en solicitud_archivos OK');
         }
       } else {
-        console.error('Error en Edge Function:',upData);
-        showToast('Solicitud guardada — el archivo no pudo subirse: '+(upData.error||'Error desconocido'));
+        console.error('[DRIVE] Error en Edge Function:', upData);
+        showToast('Solicitud guardada — archivo no subido: '+(upData.error||'Error desconocido'));
       }
     } catch(err){
-      console.error('Error subiendo archivo:',err);
-      showToast('Solicitud guardada — error de conexión al subir el archivo');
+      console.error('[DRIVE] Error de conexión:', err);
+      showToast('Solicitud guardada — error de conexión: '+err.message);
     }
   }
 
